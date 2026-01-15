@@ -1,0 +1,1007 @@
+
+    <!DOCTYPE html>
+    <html lang="ru">
+    <head>
+      <meta charset="UTF-8" />
+      <meta name="viewport" content="width=device-width,initial-scale=1" />
+      <title>Облако настроения</title>
+      <style>
+        :root {
+          --bg: #050716;
+          --card: #0d1024;
+          --card2: #141835;
+          --text: #f8f9ff;
+          --muted: #9ea6cc;
+          --surface: rgba(255,255,255,0.04);
+          --border: rgba(255,255,255,0.08);
+
+          /* Цвета кнопок */
+          --lime: #a3e635;
+          --lime-hover: #84cc16;
+          --black: #0a0a0a;
+          --white: #ffffff;
+          --purple: #a855f7;
+          --purple-hover: #9333ea;
+          --blue: #3b82f6;
+          --blue-hover: #2563eb;
+          --danger: #f45b5b;
+          --success: #4ade80;
+        }
+        * { box-sizing: border-box; }
+        body {
+          margin: 0;
+          font-family: system-ui, -apple-system, BlinkMacSystemFont, "Inter", sans-serif;
+          background: radial-gradient(circle at 0 0,#151a33 0,#050716 55%);
+          color: var(--text);
+          min-height: 100vh;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          padding: 16px;
+        }
+        .panel {
+          width: min(1120px,100%);
+          background: linear-gradient(150deg,var(--card),var(--card2));
+          border-radius: 18px;
+          border: 1px solid var(--border);
+          box-shadow: 0 24px 70px rgba(0,0,0,.55);
+          padding: 16px 16px 20px;
+        }
+        @media (min-width: 768px) {
+          .panel { padding: 20px 22px 24px; }
+        }
+        .header {
+          display:flex;
+          justify-content:space-between;
+          align-items:center;
+          gap:10px;
+          padding-bottom:10px;
+          border-bottom:1px solid var(--border);
+          margin-bottom:10px;
+          flex-wrap: wrap;
+        }
+        .title { font-size:20px;font-weight:700;letter-spacing:-.02em; }
+        @media (min-width:768px){ .title{font-size:24px;} }
+        .muted { color: var(--muted); font-size:13px; }
+        .pill {
+          padding:5px 10px;
+          border-radius:999px;
+          background:var(--surface);
+          border:1px solid var(--border);
+          color:var(--muted);
+          font-size:12px;
+          white-space:nowrap;
+        }
+        .pill.online { border-color: var(--success); color: var(--success); }
+        .section { display:none; }
+        .section.active { display:block; }
+        .card {
+          background:var(--surface);
+          border-radius:14px;
+          border:1px solid var(--border);
+          padding:12px;
+          margin-bottom:10px;
+        }
+        @media(min-width:768px){ .card{padding:16px;} }
+        .buttons {
+          display:flex;
+          flex-wrap:wrap;
+          gap:8px;
+          margin-top:8px;
+        }
+
+        /* ============ КНОПКИ ============ */
+        button {
+          border:none;
+          border-radius:10px;
+          padding:10px 16px;
+          font-size:14px;
+          font-weight:600;
+          cursor:pointer;
+          transition: all 0.15s ease;
+        }
+        button:active { transform:translateY(1px); }
+        button:disabled { opacity: 0.5; cursor: not-allowed; }
+
+        /* Лаймовая (основная) */
+        button.lime {
+          background: var(--lime);
+          color: var(--black);
+          box-shadow: 0 4px 20px rgba(163, 230, 53, 0.4);
+        }
+        button.lime:hover {
+          background: var(--lime-hover);
+          box-shadow: 0 6px 25px rgba(163, 230, 53, 0.5);
+        }
+
+        /* Чёрная */
+        button.black {
+          background: var(--black);
+          color: var(--white);
+          border: 1px solid rgba(255,255,255,0.2);
+          box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
+        }
+        button.black:hover {
+          background: #1a1a1a;
+          border-color: rgba(255,255,255,0.3);
+        }
+
+        /* Белая */
+        button.white {
+          background: var(--white);
+          color: var(--black);
+          box-shadow: 0 4px 20px rgba(255, 255, 255, 0.2);
+        }
+        button.white:hover {
+          background: #f0f0f0;
+          box-shadow: 0 6px 25px rgba(255, 255, 255, 0.3);
+        }
+
+        /* Фиолетовая */
+        button.purple {
+          background: var(--purple);
+          color: var(--white);
+          box-shadow: 0 4px 20px rgba(168, 85, 247, 0.4);
+        }
+        button.purple:hover {
+          background: var(--purple-hover);
+          box-shadow: 0 6px 25px rgba(168, 85, 247, 0.5);
+        }
+
+        /* Синяя */
+        button.blue {
+          background: var(--blue);
+          color: var(--white);
+          box-shadow: 0 4px 20px rgba(59, 130, 246, 0.4);
+        }
+        button.blue:hover {
+          background: var(--blue-hover);
+          box-shadow: 0 6px 25px rgba(59, 130, 246, 0.5);
+        }
+
+        /* Вторичная (обводка) */
+        button.secondary {
+          background: transparent;
+          color: var(--white);
+          border: 1px solid rgba(255,255,255,0.3);
+          box-shadow: none;
+        }
+        button.secondary:hover {
+          background: rgba(255,255,255,0.08);
+          border-color: rgba(255,255,255,0.5);
+        }
+        /* ================================ */
+
+        input, textarea {
+          width:100%;
+          border-radius:10px;
+          padding:8px 10px;
+          border:1px solid var(--border);
+          background:rgba(255,255,255,.03);
+          color:var(--text);
+          font:inherit;
+          outline:none;
+          resize: vertical;
+        }
+        input:focus, textarea:focus {
+          border-color:var(--lime);
+          box-shadow:0 0 0 2px rgba(163,230,53,.25);
+        }
+        label { display:block;font-size:13px;font-weight:600;margin-bottom:4px; }
+        .helper { font-size:12px;color:var(--muted);margin-top:4px; }
+        code { background: rgba(255,255,255,0.1); padding: 2px 6px; border-radius: 4px; font-size: 12px; }
+
+        /* Облака */
+        .cloud-stage {
+          margin-top:8px;
+          border-radius:14px;
+          border:1px solid var(--border);
+          height:min(60vh,520px);
+          min-height:260px;
+          background:radial-gradient(circle at 50% 10%,rgba(168,85,247,.15),transparent 45%), #050716;
+          position:relative;
+          overflow:hidden;
+        }
+        .tags-layer {
+          position:absolute;
+          inset:0;
+        }
+        .tag {
+          position:absolute;
+          transform:translate(-50%,-50%);
+          padding:6px 12px;
+          border-radius:999px;
+          background:rgba(15,23,42,.9);
+          border:1px solid rgba(163,230,53,.5);
+          color:#e5edff;
+          white-space:nowrap;
+          font-size:12px;
+          box-shadow:0 10px 24px rgba(0,0,0,.45);
+          transition:left 700ms ease, top 700ms ease, transform 120ms ease, border-color 150ms ease;
+        }
+        .tag:hover {
+          transform:translate(-50%,-50%) scale(1.1);
+          border-color: var(--lime);
+          box-shadow: 0 0 25px rgba(163,230,53,.4);
+        }
+
+        .rain-stage {
+          position:absolute;
+          inset:0;
+          display:flex;
+          align-items:flex-start;
+          justify-content:center;
+          pointer-events:none;
+        }
+        .cloud-img {
+          margin-top:18px;
+          width:240px;
+          max-width:60%;
+          height:auto;
+          pointer-events:none;
+        }
+        .drops {
+          position:absolute;
+          inset:0;
+          pointer-events:none;
+        }
+        .drop {
+          position:absolute;
+          color:var(--lime);
+          font-weight:700;
+          text-shadow:0 0 20px rgba(163,230,53,.5), 0 10px 24px rgba(0,0,0,.6);
+          white-space:nowrap;
+          animation:fall 3.1s ease-in forwards;
+        }
+        @keyframes fall {
+          0% { transform:translateY(0); opacity:1; }
+          75% { opacity:1; }
+          100% { transform:translateY(340px); opacity:0; }
+        }
+
+        /* Модалки */
+        .backdrop {
+          position:fixed;
+          inset:0;
+          background:rgba(0,0,0,.7);
+          display:flex;
+          align-items:center;
+          justify-content:center;
+          z-index:20;
+          padding:16px;
+          backdrop-filter: blur(4px);
+        }
+        .modal {
+          width:min(380px,100%);
+          background: linear-gradient(150deg, #0d1024, #141835);
+          border-radius:16px;
+          border:1px solid var(--border);
+          box-shadow:0 18px 60px rgba(0,0,0,.65);
+          padding:20px;
+        }
+        .modal h3 {
+          margin: 0 0 8px;
+          font-size: 18px;
+        }
+        .hidden { display:none !important; }
+
+        .status-bar {
+          display: flex;
+          gap: 8px;
+          align-items: center;
+          flex-wrap: wrap;
+        }
+
+        /* Разделитель */
+        .divider {
+          margin: 16px 0;
+          padding-top: 16px;
+          border-top: 1px solid var(--border);
+        }
+      </style>
+    </head>
+    <body>
+      <div class="panel">
+        <header class="header">
+          <div>
+            <div class="title">☁️ Облако настроения</div>
+            <div class="muted" id="subtitle">Выберите роль, чтобы продолжить</div>
+          </div>
+          <div class="status-bar">
+            <div class="pill" id="server-status">Сервер: проверка...</div>
+            <div class="pill" id="role-pill">Роль не выбрана</div>
+          </div>
+        </header>
+
+        <!-- Студент: шаг с формой -->
+        <section id="student-form" class="section">
+          <div class="card">
+            <strong>📝 Шаг 1. Заполни Google‑форму</strong>
+            <p class="helper">Форма загружается по ссылке, которую настроил администратор.</p>
+            <div id="form-frame" style="margin-top:8px;height:360px;border-radius:12px;overflow:hidden;border:1px solid var(--border);background:rgba(15,23,42,.85);display:flex;align-items:center;justify-content:center;">
+              <div class="helper">Форма пока не настроена. Обратись к администратору.</div>
+            </div>
+            <div class="buttons">
+              <button id="btn-after-form" class="lime">Я заполнил форму →</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Студент: выбор облаков -->
+        <section id="student-clouds" class="section">
+          <div class="card">
+            <strong>✨ Визуализация ответов</strong>
+            <div class="buttons">
+              <button id="btn-static" class="white">☁️ Обычное облако</button>
+              <button id="btn-rain" class="blue">🌧️ Дождь слов</button>
+              <button id="btn-refresh" class="secondary">🔄 Обновить</button>
+            </div>
+            <div class="cloud-stage" id="static-stage">
+              <div class="tags-layer" id="tags-layer"></div>
+            </div>
+            <div class="cloud-stage" id="rain-stage" style="display:none;">
+              <div class="rain-stage">
+                <img src="cloud.png" alt="cloud" class="cloud-img" id="rain-cloud-img"
+                     onerror="this.style.display='none'" />
+              </div>
+              <div class="drops" id="drops-layer"></div>
+            </div>
+            <p class="helper" style="margin-top:8px;">
+              Размер слова зависит от количества ответов. Данные подгружаются с сервера.
+            </p>
+            <div class="buttons">
+              <button id="btn-back-form" class="black">← Назад к форме</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Админ-панель -->
+        <section id="admin-panel" class="section">
+          <div class="card">
+            <strong>📋 Google‑форма</strong>
+            <label for="form-url" style="margin-top:8px;">Ссылка с параметром <code>?embedded=true</code></label>
+            <input id="form-url" type="url" placeholder="https://docs.google.com/forms/.../viewform?embedded=true" />
+            <p class="helper">Скопируйте embed‑ссылку формы — студенты увидят её на первом шаге.</p>
+            <div class="buttons">
+              <button id="save-form" class="lime">💾 Сохранить форму</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <strong>📊 Google Sheets с ответами</strong>
+            <label for="sheet-url" style="margin-top:8px;">Ссылка на таблицу</label>
+            <input id="sheet-url" type="url" placeholder="https://docs.google.com/spreadsheets/d/.../edit#gid=0" />
+            <p class="helper">
+              Таблица должна быть доступна по ссылке (Share → Anyone with link → Viewer).
+            </p>
+            <div class="buttons">
+              <button id="load-sheet" class="blue">📥 Загрузить ответы</button>
+              <button id="use-demo" class="purple">🎭 Демо‑данные</button>
+            </div>
+            <p class="helper" id="sheet-status">Статус: не загружено</p>
+
+            <div class="divider">
+              <label for="csv-direct">Или вставьте CSV напрямую</label>
+              <textarea id="csv-direct" rows="5" placeholder="Отметка времени,как твое настроение&#10;13.01.2026 10:07:21,хорошо&#10;13.01.2026 10:09:27,отлично"></textarea>
+              <div class="buttons">
+                <button id="load-csv-direct" class="white">📄 Загрузить из текста</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <strong>👁️ Превью облаков</strong>
+            <div class="buttons">
+              <button id="preview-static" class="white">☁️ Обычное</button>
+              <button id="preview-rain" class="blue">🌧️ Дождь</button>
+            </div>
+            <div class="cloud-stage" id="admin-static-stage">
+              <div class="tags-layer" id="admin-tags-layer"></div>
+            </div>
+            <div class="cloud-stage" id="admin-rain-stage" style="display:none;">
+              <div class="rain-stage">
+                <img src="cloud.png" alt="cloud" class="cloud-img" onerror="this.style.display='none'" />
+              </div>
+              <div class="drops" id="admin-drops-layer"></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="buttons">
+              <button id="admin-logout" class="black">🚪 Выйти из админки</button>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- Выбор роли -->
+      <div class="backdrop" id="role-modal">
+        <div class="modal">
+          <h3>👋 Кто вы?</h3>
+          <p class="helper" style="margin-bottom:12px;">Выберите роль, чтобы продолжить</p>
+          <div class="buttons">
+            <button id="role-student" class="lime">🎓 Студент</button>
+            <button id="role-admin" class="purple">⚙️ Администратор</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Пароль админа -->
+      <div class="backdrop hidden" id="admin-modal">
+        <div class="modal">
+          <h3>🔐 Пароль администратора</h3>
+          <input type="password" id="admin-pass" placeholder="Введите пароль" style="margin-top:8px;" />
+          <p class="helper" id="login-error" style="color:var(--danger);display:none;margin-top:8px;">
+            ❌ Неверный пароль
+          </p>
+          <div class="buttons" style="margin-top:12px;">
+            <button id="admin-login" class="lime">Войти</button>
+            <button id="admin-cancel" class="black">Отмена</button>
+          </div>
+        </div>
+      </div>
+
+      <script>
+        // ============== НАСТРОЙКИ ==============
+        const API_BASE = 'http://127.0.0.1:5000';  // Пустая строка = тот же сервер
+        // =======================================
+
+        const $ = id => document.getElementById(id);
+
+        const rolePill = $("role-pill");
+        const serverStatus = $("server-status");
+        const subtitle = $("subtitle");
+        const roleModal = $("role-modal");
+        const adminModal = $("admin-modal");
+        const loginError = $("login-error");
+
+        const studentForm = $("student-form");
+        const studentClouds = $("student-clouds");
+        const adminPanel = $("admin-panel");
+
+        const formFrame = $("form-frame");
+        const formUrlInput = $("form-url");
+        const sheetUrlInput = $("sheet-url");
+        const sheetStatus = $("sheet-status");
+
+        const staticStage = $("static-stage");
+        const tagsLayer = $("tags-layer");
+        const rainStage = $("rain-stage");
+        const dropsLayer = $("drops-layer");
+        const rainCloudImg = $("rain-cloud-img");
+
+        const adminStaticStage = $("admin-static-stage");
+        const adminTagsLayer = $("admin-tags-layer");
+        const adminRainStage = $("admin-rain-stage");
+        const adminDropsLayer = $("admin-drops-layer");
+
+       const state = {
+  role: null,
+  adminPassword: null,
+  words: [],
+  timers: { rain: null, adminRain: null, refresh: null },
+  serverOnline: false,
+  lastRender: {
+    studentStatic: { key: null, w: 0, h: 0 },
+    adminStatic: { key: null, w: 0, h: 0 },
+  },
+};
+
+        const demoWords = [
+          { text: "хорошо", count: 5 },
+          { text: "отлично", count: 4 },
+          { text: "супер", count: 3 },
+          { text: "нормально", count: 2 },
+          { text: "устал", count: 2 },
+          { text: "весело", count: 1 },
+          { text: "сложно", count: 1 }
+        ];
+
+        // ============== API ==============
+        async function api(endpoint, options = {}) {
+          try {
+            const res = await fetch(API_BASE + endpoint, {
+              headers: { 'Content-Type': 'application/json' },
+              ...options
+            });
+            return await res.json();
+          } catch (e) {
+            console.error('API error:', e);
+            return { error: e.message };
+          }
+        }
+
+        async function checkServer() {
+          try {
+            const res = await fetch(API_BASE + '/api/config', { method: 'GET' });
+            state.serverOnline = res.ok;
+            serverStatus.textContent = 'Сервер: онлайн ✓';
+            serverStatus.classList.add('online');
+            return true;
+          } catch {
+            state.serverOnline = false;
+            serverStatus.textContent = 'Сервер: оффлайн';
+            serverStatus.classList.remove('online');
+            return false;
+          }
+        }
+function wordsKey(words) {
+  // стабильный ключ: сортируем и включаем count
+  return [...words]
+    .slice()
+    .sort((a, b) => (a.text || "").localeCompare(b.text || ""))
+    .map(w => `${(w.text || "").trim()}:${Number(w.count) || 0}`)
+    .join("|");
+}
+
+function maybeBuildStaticCloud(container, layer, words, fontScale, slot) {
+  const rect = container.getBoundingClientRect();
+  if (!rect.width || !rect.height) return; // если скрыт/не измерился — не рендерим
+
+  const key = wordsKey(words);
+  const w = Math.round(rect.width);
+  const h = Math.round(rect.height);
+
+  const prev = state.lastRender[slot];
+  const same = prev.key === key && prev.w === w && prev.h === h;
+
+  if (same) return; // данные/размеры те же — НЕ перестраиваем, позиции не прыгают
+
+  buildStaticCloud(container, layer, words, fontScale);
+  state.lastRender[slot] = { key, w, h };
+}
+        async function loadConfig() {
+          const data = await api('/api/config');
+          if (data.error) return;
+
+          if (data.formUrl) {
+            formUrlInput.value = data.formUrl;
+            setFormUrl(data.formUrl);
+          }
+          if (data.sheetUrl) {
+            sheetUrlInput.value = data.sheetUrl;
+          }
+          if (data.words && data.words.length) {
+            state.words = data.words;
+            sheetStatus.textContent = `✓ Загружено слов: ${data.words.length}`;
+          }
+          if (data.csvDirect) {
+            $("csv-direct").value = data.csvDirect;
+          }
+          renderClouds();
+        }
+
+        async function saveConfig(updates) {
+          if (!state.adminPassword) {
+            alert('Сначала войдите как администратор');
+            return false;
+          }
+
+          const data = await api('/api/config', {
+            method: 'POST',
+            body: JSON.stringify({ ...updates, password: state.adminPassword })
+          });
+
+          if (data.error) {
+            alert('Ошибка сохранения: ' + data.error);
+            return false;
+          }
+          return true;
+        }
+
+        async function adminLogin(password) {
+          const data = await api('/api/login', {
+            method: 'POST',
+            body: JSON.stringify({ password })
+          });
+          return data.success === true;
+        }
+
+        async function fetchSheetViaServer(url) {
+          sheetStatus.textContent = '⏳ Загружаю через сервер...';
+
+          const data = await api('/api/fetch-sheet', {
+            method: 'POST',
+            body: JSON.stringify({ url })
+          });
+
+          if (data.error) {
+            sheetStatus.textContent = '❌ Ошибка: ' + data.error;
+            if (data.details) {
+              console.log('Детали ошибки:', data.details);
+            }
+            if (data.help) {
+              console.log('Помощь:', data.help);
+            }
+            return;
+          }
+
+          if (data.words && data.words.length) {
+            state.words = data.words;
+            sheetStatus.textContent = `✓ Загружено слов: ${data.words.length}`;
+            renderClouds();
+          } else {
+            sheetStatus.textContent = '⚠️ Нет данных в таблице';
+          }
+        }
+
+        // ============== UI ==============
+        function setRole(role) {
+          state.role = role;
+          rolePill.textContent = role === "student" ? "🎓 Студент" : "⚙️ Админ";
+          subtitle.textContent =
+            role === "student"
+              ? "Сначала форма, потом визуализация ответов"
+              : "Настройте форму и таблицу с ответами";
+        }
+
+        function showSection(section) {
+          [studentForm, studentClouds, adminPanel].forEach(s => s.classList.remove("active"));
+          section.classList.add("active");
+        }
+
+        function mapRange(v, inMin, inMax, outMin, outMax) {
+          if (inMax === inMin) return (outMin + outMax) / 2;
+          return outMin + ((v - inMin) * (outMax - outMin)) / (inMax - inMin);
+        }
+
+        function buildStaticCloud(container, layer, words, fontScale = 1) {
+          layer.innerHTML = "";
+          if (!words.length) return;
+
+          const rect = container.getBoundingClientRect();
+          if (!rect.width || !rect.height) return;
+
+          const padding = 24;
+          const minX = padding;
+          const maxX = rect.width - padding;
+          const minY = padding;
+          const maxY = rect.height - padding;
+
+          const counts = words.map(w => w.count);
+          const minC = Math.min(...counts);
+          const maxC = Math.max(...counts);
+          const minF = 14 * fontScale;
+          const maxF = 36 * fontScale;
+
+          const sorted = [...words].sort((a, b) => b.count - a.count);
+          const placed = [];
+          const centerX = rect.width / 2;
+          const centerY = rect.height / 2;
+
+          function checkCollision(x, y, wHalf, hHalf) {
+            for (const p of placed) {
+              const dx = Math.abs(x - p.x);
+              const dy = Math.abs(y - p.y);
+              if (dx < wHalf + p.wHalf + 4 && dy < hHalf + p.hHalf + 4) return true;
+            }
+            return false;
+          }
+
+          function findPosition(wHalf, hHalf) {
+            if (placed.length === 0) return { x: centerX, y: centerY };
+
+            const angles = [];
+            for (let a = 0; a < Math.PI * 2; a += Math.PI / 8) angles.push(a);
+
+            for (const p of placed) {
+              for (let r = 25; r < Math.min(rect.width, rect.height) / 2; r += 18) {
+                for (const a of angles) {
+                  const x = p.x + Math.cos(a) * (r + p.wHalf + wHalf);
+                  const y = p.y + Math.sin(a) * (r + p.hHalf + hHalf);
+                  if (x >= minX && x <= maxX && y >= minY && y <= maxY) {
+                    if (!checkCollision(x, y, wHalf, hHalf)) return { x, y };
+                  }
+                }
+              }
+            }
+
+            for (let i = 0; i < 80; i++) {
+              const x = minX + Math.random() * (maxX - minX);
+              const y = minY + Math.random() * (maxY - minY);
+              if (!checkCollision(x, y, wHalf, hHalf)) return { x, y };
+            }
+
+            return { x: centerX + (Math.random() - 0.5) * 50, y: centerY + (Math.random() - 0.5) * 50 };
+          }
+
+          sorted.forEach(w => {
+            const el = document.createElement("div");
+            el.className = "tag";
+            const t = (w.text || "").trim();
+el.textContent = t.length > 10 ? (t.slice(0, 10) + "...") : t;
+            const fontSize = mapRange(w.count, minC, maxC, minF, maxF);
+            el.style.fontSize = fontSize + "px";
+            el.style.left = "-9999px";
+            el.style.top = "-9999px";
+            layer.appendChild(el);
+
+            const box = el.getBoundingClientRect();
+            const wHalf = box.width / 2 + 8;
+            const hHalf = box.height / 2 + 8;
+
+            const pos = findPosition(wHalf, hHalf);
+            el.style.left = pos.x + "px";
+            el.style.top = pos.y + "px";
+            placed.push({ x: pos.x, y: pos.y, wHalf, hHalf });
+          });
+        }
+
+        function startRain(container, img, drops, words, key) {
+          if (state.timers[key]) clearInterval(state.timers[key]);
+          drops.innerHTML = "";
+          if (!words.length) return;
+
+          const counts = words.map(w => w.count);
+          const minC = Math.min(...counts);
+          const maxC = Math.max(...counts);
+
+          const queue = [];
+          words.forEach(w => {
+            for (let i = 0; i < Math.max(1, w.count); i++) queue.push(w);
+          });
+
+          // Перемешиваем
+          for (let i = queue.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [queue[i], queue[j]] = [queue[j], queue[i]];
+          }
+
+          let idx = 0;
+
+          function spawn() {
+            if (!queue.length) return;
+            const w = queue[idx++ % queue.length];
+            const stageRect = container.getBoundingClientRect();
+
+            let topOffset = 80;
+            let xRange = stageRect.width * 0.7;
+            let xCenter = stageRect.width / 2;
+
+            if (img && img.offsetWidth) {
+              const imgRect = img.getBoundingClientRect();
+              topOffset = imgRect.bottom - stageRect.top - 10;
+              xRange = imgRect.width * 0.8;
+              xCenter = imgRect.left + imgRect.width / 2 - stageRect.left;
+            }
+
+            const x = xCenter + (Math.random() - 0.5) * xRange;
+            const el = document.createElement("div");
+            el.className = "drop";
+            const t = (w.text || "").trim();
+            el.textContent = t.length > 10 ? (t.slice(0, 10) + "...") : t;
+            el.style.left = x + "px";
+            el.style.top = topOffset + "px";
+            el.style.fontSize = mapRange(w.count, minC, maxC, 14, 34) + "px";
+            drops.appendChild(el);
+            el.addEventListener("animationend", () => el.remove());
+          }
+
+          spawn();
+          state.timers[key] = setInterval(spawn, 800);
+        }
+
+        function stopRain(key) {
+          if (state.timers[key]) {
+            clearInterval(state.timers[key]);
+            state.timers[key] = null;
+          }
+        }
+
+        function parseCsv(csv) {
+          const lines = csv.split(/\r?\n/).filter(l => l.trim());
+          if (lines.length < 2) return [];
+
+          const map = new Map();
+          for (let i = 1; i < lines.length; i++) {
+            const cols = parseCsvLine(lines[i]);
+            if (cols.length >= 2 && cols[1]) {
+              const word = cols[1].trim();
+              if (word) {
+                map.set(word, (map.get(word) || 0) + 1);
+              }
+            }
+          }
+          return Array.from(map.entries()).map(([text, count]) => ({ text, count }));
+        }
+
+        function parseCsvLine(line) {
+          const result = [];
+          let current = "";
+          let inQuotes = false;
+
+          for (const char of line) {
+            if (char === '"') {
+              inQuotes = !inQuotes;
+            } else if (char === ',' && !inQuotes) {
+              result.push(current.trim().replace(/^"|"$/g, ''));
+              current = "";
+            } else {
+              current += char;
+            }
+          }
+          result.push(current.trim().replace(/^"|"$/g, ''));
+          return result;
+        }
+
+        function renderClouds() {
+          const data = state.words.length ? state.words : demoWords;
+          setTimeout(() => {
+            maybeBuildStaticCloud(adminStaticStage, adminTagsLayer, data, 0.9, "adminStatic");
+          }, 100);
+        }
+
+        function setFormUrl(url) {
+          formFrame.innerHTML = "";
+          if (!url) {
+            formFrame.innerHTML = '<div class="helper">Форма пока не настроена.</div>';
+            return;
+          }
+          const iframe = document.createElement("iframe");
+          iframe.src = url;
+          iframe.style.cssText = "border:0;width:100%;height:100%;";
+          iframe.loading = "lazy";
+          formFrame.appendChild(iframe);
+        }
+
+        // ============== EVENTS ==============
+
+        // Роли
+        $("role-student").onclick = async () => {
+          setRole("student");
+          roleModal.classList.add("hidden");
+          await loadConfig();
+          showSection(studentForm);
+        };
+
+        $("role-admin").onclick = () => {
+          adminModal.classList.remove("hidden");
+          loginError.style.display = "none";
+          $("admin-pass").value = "";
+          setTimeout(() => $("admin-pass").focus(), 100);
+        };
+
+        $("admin-login").onclick = async () => {
+          const pass = $("admin-pass").value.trim();
+          const success = await adminLogin(pass);
+
+          if (success) {
+            state.adminPassword = pass;
+            adminModal.classList.add("hidden");
+            roleModal.classList.add("hidden");
+            setRole("admin");
+            await loadConfig();
+            showSection(adminPanel);
+            setTimeout(() => {
+              buildStaticCloud(adminStaticStage, adminTagsLayer,
+                state.words.length ? state.words : demoWords, 0.9);
+            }, 200);
+          } else {
+            loginError.style.display = "block";
+            $("admin-pass").select();
+          }
+        };
+
+        $("admin-pass").onkeydown = e => {
+          if (e.key === "Enter") $("admin-login").click();
+        };
+
+        $("admin-cancel").onclick = () => adminModal.classList.add("hidden");
+
+        $("admin-logout").onclick = () => {
+          state.adminPassword = null;
+          state.role = null;
+          stopRain("adminRain");
+          roleModal.classList.remove("hidden");
+          showSection(studentForm);
+          rolePill.textContent = "Роль не выбрана";
+        };
+
+        // Студент
+        $("btn-after-form").onclick = () => {
+          showSection(studentClouds);
+          setTimeout(() => $("btn-static").click(), 100);
+        };
+
+        $("btn-back-form").onclick = () => {
+          stopRain("rain");
+          showSection(studentForm);
+        };
+
+        $("btn-static").onclick = () => {
+          staticStage.style.display = "block";
+          rainStage.style.display = "none";
+          stopRain("rain");
+          const data = state.words.length ? state.words : demoWords;
+          setTimeout(() => maybeBuildStaticCloud(staticStage, tagsLayer, data, 1, "studentStatic"), 50);
+
+        };
+
+        $("btn-rain").onclick = () => {
+          staticStage.style.display = "none";
+          rainStage.style.display = "block";
+          const data = state.words.length ? state.words : demoWords;
+          startRain(rainStage, rainCloudImg, dropsLayer, data, "rain");
+        };
+
+        $("btn-refresh").onclick = async () => {
+          await loadConfig();
+          const data = state.words.length ? state.words : demoWords;
+          if (staticStage.style.display !== "none") {
+  maybeBuildStaticCloud(staticStage, tagsLayer, data, 1, "studentStatic");
+}
+        };
+
+        // Админ
+        $("save-form").onclick = async () => {
+          const url = formUrlInput.value.trim();
+          if (!url) { alert("Вставьте ссылку на форму"); return; }
+          if (await saveConfig({ formUrl: url })) {
+            setFormUrl(url);
+            alert("✓ Ссылка формы сохранена!");
+          }
+        };
+
+        $("load-sheet").onclick = async () => {
+          const url = sheetUrlInput.value.trim();
+          if (!url) { sheetStatus.textContent = "⚠️ Вставьте ссылку"; return; }
+          await fetchSheetViaServer(url);
+        };
+
+        $("load-csv-direct").onclick = async () => {
+          const csv = $("csv-direct").value.trim();
+          if (!csv) { sheetStatus.textContent = "⚠️ Вставьте CSV"; return; }
+
+          const words = parseCsv(csv);
+          if (!words.length) { sheetStatus.textContent = "⚠️ Нет данных"; return; }
+
+          state.words = words;
+          if (await saveConfig({ words, csvDirect: csv })) {
+            sheetStatus.textContent = `✓ Загружено слов: ${words.length}`;
+            renderClouds();
+          }
+        };
+
+        $("use-demo").onclick = async () => {
+          state.words = demoWords;
+          if (await saveConfig({ words: demoWords })) {
+            sheetStatus.textContent = "✓ Демо-данные загружены";
+            renderClouds();
+          }
+        };
+
+        $("preview-static").onclick = () => {
+          adminStaticStage.style.display = "block";
+          adminRainStage.style.display = "none";
+          stopRain("adminRain");
+          const data = state.words.length ? state.words : demoWords;
+          buildStaticCloud(adminStaticStage, adminTagsLayer, data, 0.9);
+        };
+
+        $("preview-rain").onclick = () => {
+          adminStaticStage.style.display = "none";
+          adminRainStage.style.display = "block";
+          const data = state.words.length ? state.words : demoWords;
+          startRain(adminRainStage, adminRainStage.querySelector("img"), adminDropsLayer, data, "adminRain");
+        };
+
+        // ============== INIT ==============
+        (async function init() {
+          await checkServer();
+          if (state.serverOnline) {
+            state.timers.refresh = setInterval(async () => {
+              if (state.role === "student" && studentClouds.classList.contains("active")) {
+                await loadConfig();
+                if (staticStage.style.display !== "none") {
+  const data = state.words.length ? state.words : demoWords;
+  maybeBuildStaticCloud(staticStage, tagsLayer, data, 1, "studentStatic");
+}
+              }
+            }, 2000);
+          }
+        })();
+      </script>
+    </body>
+    </html>
+    ```
+
